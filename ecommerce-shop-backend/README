@@ -30,7 +30,7 @@ This repository implements a minimal e‑commerce backend with the following fea
 
 ---
 
-## 1) Manual setup (local development)
+## 1 Manual setup (local development)
 
 Requirements:
 
@@ -63,8 +63,8 @@ cp .env.example .env
 # edit .env with your editor
 
 # 5. Run migrations and create superuser
+python manage.py makemigration
 python manage.py migrate
-python manage.py createsuperuser
 
 # 6. (Optional) Load sample data
 python manage.py loaddata sample_products.json
@@ -75,11 +75,20 @@ python manage.py runserver
 
 Notes:
 
-* `DATABASE_URL` in `.env` can point to local Postgres (e.g. `postgres://user:pass@localhost:5432/dbname`) or `sqlite:///db.sqlite3` for quick testing.
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'myprojectdb',
+        'USER': 'username',
+        'PASSWORD': 'password',
+        'HOST': 'localhost',
+        'PORT': '5432',
+    }
+}
 
 ---
 
-## 2) Setup using Docker
+## 2 Setup using Docker
 
 Preconditions: Docker and docker-compose installed.
 
@@ -107,7 +116,7 @@ docker-compose down -v
 
 ---
 
-## 3) Docker configuration
+## 3 Docker configuration
 
 ### Dockerfile (example)
 
@@ -178,7 +187,7 @@ Notes:
 
 ---
 
-## 4) API Documentation / Postman collection
+## 4 API Documentation / Postman collection
 
 This repository provides:
 
@@ -225,7 +234,7 @@ Add the full exported Postman collection to `docs/postman_collection.json`. If y
 
 ---
 
-## 5) Tests
+## 5 Tests
 
 This project uses `pytest` and `pytest-django` for tests.
 
@@ -260,7 +269,7 @@ def test_list_products(api_client: APIClient):
 
 ---
 
-## 6) Endpoint quick reference & request examples
+## 6 Endpoint quick reference & request examples
 
 > Base path: `/api/`
 
