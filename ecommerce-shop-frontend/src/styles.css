@@ -1,0 +1,33 @@
+:root{
+  --bg:#fbfdff;
+  --card:#ffffff;
+  --accent-1: #6a11cb; /* purple */
+  --accent-2: #2575fc; /* blue */
+  --muted:#6b7280;
+  --success:#22c55e;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;background:var(--bg);color:#0f172a}
+.container{max-width:1200px;margin:24px auto;padding:0 16px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.header .brand{display:flex;align-items:center;gap:12px}
+.brand .logo{font-size:20px;font-weight:700;color:var(--accent-1)}
+.nav{display:flex;gap:12px}
+.nav a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600}
+.nav a.primary{background:linear-gradient(90deg,var(--accent-1),var(--accent-2));color:white}
+.hero{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg, rgba(38,35,70,0.04), rgba(37,117,252,0.05));padding:28px;border-radius:12px;margin-bottom:20px}
+.hero h2{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.card{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06);display:flex;flex-direction:column}
+.card img{width:100%;height:180px;object-fit:cover;border-radius:8px}
+.card h3{margin:12px 0 6px;font-size:18px}
+.card .price{font-weight:700;color:#0b1220}
+.btn{display:inline-block;padding:10px 14px;border-radius:8px;text-decoration:none;border:none;cursor:pointer}
+.btn-primary{background:linear-gradient(90deg,var(--accent-1),var(--accent-2));color:white}
+.btn-ghost{background:transparent;border:1px solid rgba(15,23,42,0.06)}
+.cart-panel{background:linear-gradient(180deg,#fff,#fbfdff);border-radius:12px;padding:16px}
+.form{background:var(--card);padding:16px;border-radius:12px}
+.input,textarea,select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef8;margin:6px 0}
+.footer{margin-top:40px;text-align:center;color:var(--muted);padding:24px}
+.admin-actions{display:flex;gap:8px}
+.badge{display:inline-block;padding:6px 8px;border-radius:999px;background:#eef2ff;color:var(--accent-1);font-weight:700}

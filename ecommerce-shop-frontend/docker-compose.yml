@@ -1,0 +1,11 @@
+version: '3.8'
+services:
+  frontend:
+    build: .
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://127.0.0.1:8000/api
+    depends_on:
+      - backend
+  # backend service should be defined separately 

@@ -1,0 +1,319 @@
+# Django E‑Commerce API
+
+This repository implements a minimal e‑commerce backend with the following features:
+
+* User registration / login using JWT (djangorestframework-simplejwt)
+* Product listing and product detail endpoints
+* Role handling: **admin** users (app-level) and **customers**. Admins and the product's creator can edit/delete products. Other users can read products and add them to cart.
+* Cart functionality: add / update / remove items
+* Place order and view order history (customers)
+* Admin management endpoints for products and categories
+
+---
+
+## Repository
+
+> Replace the URL below with your repository URL after you push the code.
+
+**GitHub repo:** `https://github.com/REPLACE_WITH_YOUR_USERNAME/your-ecommerce-api`
+
+---
+
+## Contents of this README
+
+1. Manual setup instructions (local, no Docker)
+2. Setup using Docker
+3. Docker configuration — `Dockerfile` and `docker-compose.yml`
+4. API documentation / Postman collection
+5. Tests (how to run)
+6. Quick reference of endpoints and example requests
+
+---
+
+## 1) Manual setup (local development)
+
+Requirements:
+
+* Python 3.10+ (recommended)
+* pip
+* virtualenv (optional but recommended)
+* PostgreSQL (or you can use SQLite for local testing)
+
+Steps:
+
+```bash
+# 1. Clone repository
+git clone https://github.com/REPLACE_WITH_YOUR_USERNAME/your-ecommerce-api.git
+cd your-ecommerce-api
+
+# 2. Create virtualenv and activate
+python -m venv .venv
+# macOS / Linux
+source .venv/bin/activate
+# Windows (Powershell)
+# .\.venv\Scripts\Activate.ps1
+
+# 3. Install dependencies
+pip install --upgrade pip
+pip install -r requirements.txt
+
+# 4. Configure environment
+# copy .env.example to .env and edit values (SECRET_KEY, DATABASE_URL, DEBUG, ALLOWED_HOSTS, etc.)
+cp .env.example .env
+# edit .env with your editor
+
+# 5. Run migrations and create superuser
+python manage.py migrate
+python manage.py createsuperuser
+
+# 6. (Optional) Load sample data
+python manage.py loaddata sample_products.json
+
+# 7. Run dev server
+python manage.py runserver
+```
+
+Notes:
+
+* `DATABASE_URL` in `.env` can point to local Postgres (e.g. `postgres://user:pass@localhost:5432/dbname`) or `sqlite:///db.sqlite3` for quick testing.
+
+---
+
+## 2) Setup using Docker
+
+Preconditions: Docker and docker-compose installed.
+
+Commands to build & run:
+
+```bash
+# Build and run containers
+docker-compose up --build -d
+
+# Run migrations inside web container
+docker-compose exec web python manage.py migrate
+
+# Create superuser (optional)
+docker-compose exec web python manage.py createsuperuser
+
+# Run tests
+docker-compose exec web pytest
+```
+
+To tear down:
+
+```bash
+docker-compose down -v
+```
+
+---
+
+## 3) Docker configuration
+
+### Dockerfile (example)
+
+```dockerfile
+# Dockerfile
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE 1
+ENV PYTHONUNBUFFERED 1
+
+WORKDIR /app
+
+# system deps
+RUN apt-get update && apt-get install -y gcc libpq-dev --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml poetry.lock ./
+# If using requirements.txt replace above lines with copy requirements.txt
+
+# Install dependencies (using pip here for simplicity)
+COPY requirements.txt ./
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+COPY . /app
+
+# Collect static files if needed
+# RUN python manage.py collectstatic --noinput
+
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]
+```
+
+### docker-compose.yml (example)
+
+```yaml
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    environment:
+      POSTGRES_DB: ecommerce
+      POSTGRES_USER: ecommerce
+      POSTGRES_PASSWORD: ecommerce
+  redis:
+    image: redis:7
+  web:
+    build: .
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    environment:
+      - DATABASE_URL=postgres://ecommerce:ecommerce@db:5432/ecommerce
+      - DEBUG=0
+      - SECRET_KEY=change_me_in_prod
+volumes:
+  postgres_data:
+```
+
+Notes:
+
+* If you prefer to run Django's dev server in the container for hot reload during development change `command` to `python manage.py runserver 0.0.0.0:8000`.
+
+---
+
+## 4) API Documentation / Postman collection
+
+This repository provides:
+
+* An OpenAPI/Swagger schema served at `/swagger/` (if `drf-yasg` or `drf-spectacular` is enabled).
+* A Postman collection file at `docs/postman_collection.json` (exported Postman v2.1). Replace the host with your local/production host.
+
+### Example Postman collection quick snippets (you'll find full file in `docs/`)
+
+* Register
+
+```
+POST /api/auth/register/
+Content-Type: application/json
+{
+  "email": "user@example.com",
+  "password": "safe_password",
+  "first_name": "John",
+  "last_name": "Doe"
+}
+```
+
+* Login (obtain JWT)
+
+```
+POST /api/auth/token/ (using simplejwt)
+{
+  "email": "user@example.com",
+  "password": "safe_password"
+}
+Response:
+{
+  "access": "<jwt_access_token>",
+  "refresh": "<jwt_refresh_token>"
+}
+```
+
+* Example protected request (include header):
+
+```
+Authorization: Bearer <access_token>
+```
+
+Add the full exported Postman collection to `docs/postman_collection.json`. If you use Swagger/OpenAPI, the same endpoints will be available there.
+
+---
+
+## 5) Tests
+
+This project uses `pytest` and `pytest-django` for tests.
+
+Run tests locally:
+
+```bash
+pytest
+```
+
+Example test structure:
+
+```
+tests/
+  test_auth.py
+  test_products.py
+  test_cart.py
+  test_orders.py
+```
+
+Example simple test (use pytest style):
+
+```python
+# tests/test_products.py
+import pytest
+from rest_framework.test import APIClient
+
+@pytest.mark.django_db
+def test_list_products(api_client: APIClient):
+    res = api_client.get('/api/products/')
+    assert res.status_code == 200
+```
+
+---
+
+## 6) Endpoint quick reference & request examples
+
+> Base path: `/api/`
+
+### Auth
+
+* `POST /api/auth/register/` — register user
+* `POST /api/auth/token/` — obtain JWT (access + refresh)
+* `POST /api/auth/token/refresh/` — refresh access
+
+### Users
+
+* `GET /api/users/me/` — get current user
+
+### Products & categories
+
+* `GET /api/products/` — list products (filtering, pagination supported)
+
+* `POST /api/products/` — create product (requires auth: admin or seller role)
+
+* `GET /api/products/{id}/` — product details
+
+* `PUT /api/products/{id}/` — update product (only admin or owner)
+
+* `DELETE /api/products/{id}/` — delete product (only admin or owner)
+
+* `GET /api/categories/` — list categories
+
+* `POST /api/categories/` — create category (admin only)
+
+### Cart
+
+* `GET /api/cart/` — view current user's cart
+* `POST /api/cart/` — add item to cart
+
+  * body: `{ "product": "<uuid>", "quantity": 2 }`
+* `PATCH /api/cart/<item_id>/` — update quantity
+* `DELETE /api/cart/<item_id>/` — remove item
+
+### Orders
+
+* `POST /api/orders/` — place an order (uses current cart)
+* `GET /api/orders/` — list current user's orders
+* `GET /api/orders/{id}/` — order detail (owner or admin)
+
+### Authorization rules summary
+
+* Admin: full CRUD on products/categories/orders
+* Product owner (creator) + admin: edit/delete their product
+* Other authenticated users: can read products and manipulate own cart, create orders
+
+---
+
+
+
+
+
